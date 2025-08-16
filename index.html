@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OPM Prime</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Icônes pour les boutons de lecture -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0d0d0d;
+            color: #f1f1f1;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        /* Styles de la barre de défilement */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background-color: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background-color: #64748b;
+        }
+
+        /* Écran d'introduction */
+        #intro-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #0d0d0d;
+            z-index: 100;
+            transition: opacity 0.5s ease;
+        }
+
+        .opm-logo {
+            font-size: 5rem;
+            font-weight: 800;
+            letter-spacing: -2px;
+            color: transparent;
+            background-clip: text;
+            background-image: linear-gradient(to right, #ef4444, #dc2626);
+            animation: pulse-glow 2s infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% {
+                text-shadow: 0 0 10px #ef4444, 0 0 20px #ef4444, 0 0 30px #ef4444;
+            }
+            50% {
+                text-shadow: 0 0 20px #ef4444, 0 0 40px #ef4444, 0 0 60px #ef4444;
+            }
+        }
+
+        /* Pages de l'application */
+        .page {
+            display: none;
+            transition: opacity 0.5s ease-in-out;
+        }
+
+        .active-page {
+            display: block;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Player vidéo */
+        #custom-player-container {
+            position: relative;
+        }
+        #custom-video {
+            width: 100%;
+            height: auto;
+            max-height: 70vh;
+        }
+        #player-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.7);
+            transition: opacity 0.3s ease;
+            opacity: 0;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        #custom-player-container:hover #player-controls {
+            opacity: 1;
+        }
+        .control-button {
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 1.5rem;
+            transition: transform 0.2s ease;
+        }
+        .control-button:hover {
+            transform: scale(1.1);
+        }
+        #progress-bar-container {
+            width: 100%;
+            height: 6px;
+            background: #475569;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        #progress-bar {
+            height: 100%;
+            background: #ef4444; /* red-500 */
+            width: 0%;
+            transition: width 0.1s linear;
+            border-radius: 3px;
+        }
+        .play-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        .play-overlay:hover {
+            background: rgba(0, 0, 0, 0.7);
+        }
+        .play-overlay .fa-play {
+            font-size: 4rem;
+            color: white;
+            transition: transform 0.3s ease;
+        }
+        .play-overlay:hover .fa-play {
+            transform: scale(1.1);
+        }
+
+        /* Menu escamotable */
+        #episode-select-container {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out, opacity 0.5s ease-in-out;
+            opacity: 0;
+        }
+
+        #episode-select-container.open {
+            max-height: 2000px; /* Large value to allow expansion */
+            opacity: 1;
+        }
+        
+        /* Animation du bouton "Passer à l'épisode suivant" */
+        .next-episode-pulse {
+            animation: next-episode-pulse 1.5s infinite;
+        }
+
+        @keyframes next-episode-pulse {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+            70% {
+                transform: scale(1.05);
+                box-shadow: 0 0 0 15px rgba(239, 68, 68, 0);
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        /* Styles du badge "Coming Soon" */
+        .coming-soon-badge-card {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: white;
+            background-color: #ef4444;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            animation: pulse-small 1.5s infinite;
+        }
+
+        @keyframes pulse-small {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        /* Badge "Coming Soon" dans le menu */
+        .coming-soon-badge-menu {
+            position: absolute;
+            top: 0.25rem;
+            right: 0.25rem;
+            font-size: 0.6rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: white;
+            background-color: #ef4444;
+            padding: 0.2rem 0.5rem;
+            border-radius: 9999px;
+            animation: bounce-small 2s infinite;
+        }
+
+        @keyframes bounce-small {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-3px); }
+        }
+
+        /* Style de l'affichage de l'épisode entre les flèches */
+        #episode-info-display {
+            background-color: #1e293b;
+            padding: 0.75rem 1.5rem;
+            border-radius: 9999px;
+            text-align: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #cbd5e1;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        /* Style et animation du bouton "Reprendre" */
+        .resume-button {
+            position: relative;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: white;
+            padding: 1rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+            transform: scale(1);
+            animation: bounce-in 1s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards,
+                       pulse-resume 2.5s infinite 1.2s;
+            transform-origin: center;
+        }
+
+        @keyframes bounce-in {
+            0% {
+                transform: scale(0.3);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+        @keyframes pulse-resume {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(239, 68, 68, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        /* Styles pour le menu de vitesse */
+        #speed-control {
+            position: relative;
+        }
+        #speed-menu {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            margin-bottom: 1rem;
+            background: #2c323f;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+            padding: 0.5rem;
+            display: none;
+            flex-direction: column;
+            gap: 0.25rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        #speed-control.open #speed-menu {
+            display: flex;
+            opacity: 1;
+        }
+        .speed-option {
+            padding: 0.5rem 1rem;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .speed-option:hover {
+            background-color: #3a414e;
+        }
+        .speed-option.active {
+            background-color: #ef4444;
+            color: white;
+        }
+        
+        /* Styles et animations pour l'overlay de saut de 10s */
+        .seek-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            padding: 1.5rem 2rem;
+            color: white;
+            font-size: 2rem;
+            font-weight: 700;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .seek-overlay.visible {
+            opacity: 1;
+        }
+
+        .seek-overlay i {
+            font-size: 3rem;
+            color: #ef4444;
+        }
+
+        @keyframes seek-anim {
+            0% { transform: scale(0.8) translate(-50%, -50%); opacity: 0; }
+            50% { transform: scale(1.1) translate(-50%, -50%); opacity: 1; }
+            100% { transform: scale(1) translate(-50%, -50%); opacity: 1; }
+        }
+        
+        @keyframes fade-out {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+
+        /* Styles pour le fil d'Ariane (Breadcrumbs) */
+        #breadcrumb-nav {
+            display: none; /* Masqué par défaut */
+            align-items: center;
+            font-size: 1.125rem; /* text-lg */
+            color: #94a3b8; /* slate-400 */
+        }
+        
+        /* Règle CSS pour afficher le fil d'Ariane uniquement sur PC/Desktop */
+        @media (min-width: 768px) {
+            #breadcrumb-nav {
+                display: flex;
+            }
+        }
+        
+        .breadcrumb-item {
+            transition: color 0.2s;
+            cursor: pointer;
+        }
+        .breadcrumb-item:hover {
+            color: #ef4444;
+        }
+        .breadcrumb-separator {
+            margin: 0 0.5rem;
+            color: #475569;
+        }
+        
+        /* Style pour l'élément actif du fil d'Ariane */
+        .breadcrumb-active {
+            color: #cbd5e1; /* white-ish */
+            font-weight: 600;
+            cursor: default;
+            pointer-events: none; /* Rendre l'élément inactif */
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Écran d'introduction -->
+    <div id="intro-screen">
+        <h1 class="opm-logo">OPM PRIME</h1>
+    </div>
+
+    <!-- Contenu principal -->
+    <main class="container mx-auto p-4 md:p-8 flex-grow">
+        <!-- En-tête -->
+        <header id="main-header" class="bg-slate-900 shadow-lg py-4 px-6 md:px-12 flex justify-between items-center sticky top-0 z-50 rounded-b-xl hidden">
+            <h1 class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-red-600 to-red-400">
+                OPM Prime
+            </h1>
+            <div id="breadcrumb-nav">
+                <!-- Les liens de navigation seront ici -->
+            </div>
+        </header>
+
+        <!-- Page de sélection de la saison -->
+        <section id="season-selection-page" class="page active-page pt-12">
+            <h2 class="text-3xl font-bold text-center mb-8 text-slate-100">Choisissez une saison</h2>
+            <!-- Bouton de reprise de lecture (ajouté ici par JS si une progression est trouvée) -->
+            <div id="resume-container"></div>
+            <div id="season-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-8">
+                <!-- Les cartes des saisons seront générées ici par le JavaScript -->
+            </div>
+        </section>
+
+        <!-- Page de sélection des épisodes -->
+        <section id="episode-selection-page" class="page pt-12">
+            <!-- Conteneur pour le bouton de retour et le titre -->
+            <div class="flex flex-col md:flex-row md:items-center md:justify-start gap-4 mb-6">
+                <button id="back-to-seasons" class="w-fit bg-slate-800 text-slate-300 font-bold py-2 px-4 rounded-lg shadow-md transition-all duration-300 hover:bg-red-600 hover:text-white transform hover:scale-105">
+                    <i class="fas fa-arrow-left mr-2"></i>Retour aux saisons
+                </button>
+                <h2 id="episode-list-title" class="text-3xl font-bold text-slate-100 text-center md:text-left md:ml-4"></h2>
+            </div>
+            <div id="episode-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Les cartes des épisodes seront générées ici par le JavaScript -->
+            </div>
+        </section>
+
+        <!-- Page du lecteur vidéo -->
+        <section id="video-player-page" class="page pt-12">
+            <!-- Conteneur pour le titre -->
+            <div class="flex flex-col md:flex-row md:items-center md:justify-start gap-4 mb-6">
+                <button id="back-to-episodes" class="w-fit bg-slate-800 text-slate-300 font-bold py-2 px-4 rounded-lg shadow-md transition-all duration-300 hover:bg-red-600 hover:text-white transform hover:scale-105">
+                    <i class="fas fa-arrow-left mr-2"></i>Retour aux épisodes
+                </button>
+                <h2 id="current-episode-title" class="text-2xl md:text-3xl font-bold text-slate-100 text-center md:text-left md:ml-4"></h2>
+            </div>
+
+            <div id="custom-player-container" class="relative aspect-video rounded-xl overflow-hidden shadow-2xl bg-black transform transition-all duration-300">
+                <video id="custom-video" class="w-full h-full object-cover"></video>
+                <!-- Bouton de lecture / Pause -->
+                <div id="video-play-overlay" class="play-overlay">
+                    <i class="fas fa-play"></i>
+                </div>
+                <!-- Superposition de l'épisode suivant -->
+                <div id="next-episode-overlay" class="absolute inset-0 bg-black bg-opacity-90 flex flex-col justify-center items-center gap-6 transition-opacity duration-500 opacity-0 pointer-events-none">
+                    <p class="text-xl md:text-2xl text-slate-300 font-medium">
+                        Prochain épisode dans <span id="countdown" class="font-extrabold text-red-500"></span>...
+                    </p>
+                    <button id="next-episode-button" class="bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-8 rounded-full shadow-lg transition-transform transform hover:scale-110 focus:outline-none focus:ring-4 focus:ring-red-500 focus:ring-opacity-50 next-episode-pulse">
+                        Passer à l'épisode suivant
+                    </button>
+                </div>
+                <!-- Contrôles personnalisés -->
+                <div id="player-controls">
+                    <!-- Barre de progression et commandes -->
+                    <div id="progress-bar-container">
+                        <div id="progress-bar"></div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <!-- Contrôles de gauche (Lecture, Volume, Vitesse) -->
+                        <div class="flex items-center gap-4">
+                            <button id="play-pause-btn" class="control-button">
+                                <i class="fas fa-play" id="play-pause-icon"></i>
+                            </button>
+                            <button id="volume-btn" class="control-button text-base">
+                                <i class="fas fa-volume-up" id="volume-icon"></i>
+                            </button>
+                            <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="1" class="w-16 md:w-24 accent-red-500">
+                            <!-- Contrôle de la vitesse de lecture -->
+                            <div id="speed-control" class="relative">
+                                <button id="speed-btn" class="control-button font-bold text-sm">
+                                    1x
+                                </button>
+                                <div id="speed-menu" class="absolute bottom-12 left-1/2 transform -translate-x-1/2 bg-slate-800 rounded-md shadow-lg p-2 flex-col gap-1 hidden">
+                                    <button class="speed-option" data-speed="0.5">0.5x</button>
+                                    <button class="speed-option" data-speed="1.0">1x</button>
+                                    <button class="speed-option" data-speed="1.5">1.5x</button>
+                                    <button class="speed-option" data-speed="2.0">2x</button>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Contrôles de droite (Temps, PiP, Plein écran) -->
+                        <div class="flex items-center gap-4">
+                            <span id="time-display" class="text-sm font-medium text-slate-300">0:00 / 0:00</span>
+                            <!-- Bouton PiP -->
+                            <button id="pip-btn" class="control-button">
+                                <i class="fas fa-external-link-square-alt"></i>
+                            </button>
+                            <button id="fullscreen-btn" class="control-button">
+                                <i class="fas fa-expand"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Navigation des épisodes -->
+            <div class="flex justify-center items-center gap-4 mt-8">
+                <button id="prev-episode-btn" class="bg-slate-800 text-slate-300 p-4 rounded-full shadow-lg transition-transform transform hover:scale-110 hover:bg-red-600 hover:text-white">
+                    <i class="fas fa-angle-left text-2xl"></i>
+                </button>
+                <!-- Affichage de l'épisode en cours -->
+                <div id="episode-info-display"></div>
+                <button id="next-episode-player-btn" class="bg-slate-800 text-slate-300 p-4 rounded-full shadow-lg transition-transform transform hover:scale-110 hover:bg-red-600 hover:text-white">
+                    <i class="fas fa-angle-right text-2xl"></i>
+                </button>
+            </div>
+
+            <!-- Menu escamotable -->
+            <div class="w-full mt-4">
+                <button id="toggle-episode-menu-btn" class="w-full text-left bg-slate-900 text-slate-100 font-bold py-4 px-6 rounded-t-lg transition-colors duration-300 hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-700">
+                    <i class="fas fa-bars mr-3"></i> Choisir un épisode ou une saison
+                </button>
+                <div id="episode-select-container" class="bg-slate-900 rounded-b-lg p-6">
+                    <h3 class="text-xl font-bold mb-4">Saisons</h3>
+                    <div id="menu-season-list" class="flex flex-wrap gap-4 mb-8">
+                        <!-- Les boutons de saison seront ici -->
+                    </div>
+                    <h3 class="text-xl font-bold mb-4">Épisodes</h3>
+                    <div id="menu-episode-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- La liste d'épisodes sera ici -->
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+    
+    <!-- Pied de page -->
+    <footer class="bg-slate-900 text-center py-4 text-slate-500 text-xs mt-12">
+        <p>&copy; 2024 OPM Prime. Tous les droits sont réservés.</p>
+    </footer>
+
+    <!-- Script principal de l'application -->
+    <script>
+        // Déclaration des variables globales
+        const introScreen = document.getElementById('intro-screen');
+        const mainHeader = document.getElementById('main-header');
+        const seasonSelectionPage = document.getElementById('season-selection-page');
+        const episodeSelectionPage = document.getElementById('episode-selection-page');
+        const videoPlayerPage = document.getElementById('video-player-page');
+
+        const seasonListContainer = document.getElementById('season-list');
+        const resumeContainer = document.getElementById('resume-container');
+        const episodeListTitle = document.getElementById('episode-list-title');
+        const episodeListContainer = document.getElementById('episode-list');
+        const backToSeasonsBtn = document.getElementById('back-to-seasons');
+        const backToEpisodesBtn = document.getElementById('back-to-episodes');
+        
+        const video = document.getElementById('custom-video');
+        const playPauseBtn = document.getElementById('play-pause-btn');
+        const playPauseIcon = document.getElementById('play-pause-icon');
+        const progressBarContainer = document.getElementById('progress-bar-container');
+        const progressBar = document.getElementById('progress-bar');
+        const timeDisplay = document.getElementById('time-display');
+        const volumeBtn = document.getElementById('volume-btn');
+        const volumeIcon = document.getElementById('volume-icon');
+        const volumeSlider = document.getElementById('volume-slider');
+        const fullscreenBtn = document.getElementById('fullscreen-btn');
+        const videoPlayOverlay = document.getElementById('video-play-overlay');
+        const prevEpisodeBtn = document.getElementById('prev-episode-btn');
+        const nextEpisodePlayerBtn = document.getElementById('next-episode-player-btn');
+        const episodeInfoDisplay = document.getElementById('episode-info-display');
+        const pipBtn = document.getElementById('pip-btn');
+        const speedBtn = document.getElementById('speed-btn');
+        const speedMenu = document.getElementById('speed-menu');
+        const speedOptions = document.querySelectorAll('.speed-option');
+        const speedControlContainer = document.getElementById('speed-control');
+
+        const overlay = document.getElementById('next-episode-overlay');
+        const countdownSpan = document.getElementById('countdown');
+        const nextEpisodeBtn = document.getElementById('next-episode-button');
+        const currentEpisodeTitle = document.getElementById('current-episode-title');
+        
+        const toggleEpisodeMenuBtn = document.getElementById('toggle-episode-menu-btn');
+        const episodeSelectContainer = document.getElementById('episode-select-container');
+        const menuSeasonList = document.getElementById('menu-season-list');
+        const menuEpisodeList = document.getElementById('menu-episode-list');
+        const playerContainer = document.getElementById('custom-player-container');
+        const breadcrumbNav = document.getElementById('breadcrumb-nav');
+
+        let isOverlayVisible = false;
+        let countdownInterval;
+        let currentSeason = 1;
+        let currentEpisodeId = null;
+
+        // Video data
+        const videoUrl = 'https://cqprsohqkcntkcddlifp.supabase.co/storage/v1/object/public/videos/1755382241017-6w3r9as6di9.mp4';
+        const seasons = [
+            { id: 1, title: 'Saison 1', description: 'La première saison explosive où Saitama est introduit au monde des héros officiels.' },
+            { id: 2, title: 'Saison 2', description: 'De nouveaux héros, de nouveaux monstres et l\'arrivée de Garou, le chasseur de héros.' },
+            { id: 3, title: 'Saison 3', description: 'Prochainement. Préparez-vous à une nouvelle vague de combats épiques.' },
+        ];
+        const episodes = [
+            { id: 1, title: 'L\'homme le plus fort', season: 1, episode: 1, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Saitama', description: 'L\'histoire d\'un héros si fort qu\'il peut vaincre n\'importe quel ennemi d\'un seul coup de poing. Mais sa puissance le rend désespérément ennuyé.' },
+            { id: 2, title: 'Le Cyber-Samouraï', season: 1, episode: 2, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Saitama+et+Genos', description: 'Saitama rencontre un cyborg nommé Genos, qui est impressionné par la force de Saitama et demande à devenir son disciple.' },
+            { id: 3, title: 'L\'ombre noire', season: 1, episode: 3, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Test+des+Heros', description: 'Saitama et Genos s\'inscrivent pour devenir des héros officiels et doivent passer des tests rigoureux pour être classés.' },
+            { id: 4, title: 'La force cachée', season: 1, episode: 4, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Combat+de+Monstres', description: 'Un mystérieux groupe de monstres attaque la ville, et les héros de la classe S sont appelés pour les arrêter.' },
+            { id: 5, title: 'Le combat final', season: 1, episode: 5, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Boros', description: 'Saitama et ses alliés affrontent la menace la plus puissante à ce jour. Le sort de la ville est entre leurs mains.' },
+            { id: 6, title: 'La nouvelle génération', season: 1, episode: 6, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Heros+S+Class', description: 'Saitama doit faire face à de nouvelles responsabilités en tant que héros et à la méfiance du public malgré ses exploits.' },
+            { id: 7, title: 'Le grand tournoi', season: 1, episode: 7, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Saitama+deguise', description: 'Genos et Saitama se retrouvent au milieu d\'un tournoi d\'arts martiaux, où Saitama doit cacher sa force pour ne pas être disqualifié.' },
+            { id: 8, title: 'La menace', season: 1, episode: 8, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Invasion+Alien', description: 'La rumeur d\'une invasion extra-terrestre imminente se répand, mettant les héros en alerte maximale.' },
+            { id: 9, title: 'Le réveil des héros', season: 1, episode: 9, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Un+contre+tous', description: 'L\'attaque alien commence, et les héros se battent avec acharnement. L\'arrivée de Saitama est très attendue.' },
+            { id: 10, title: 'La ville en péril', season: 1, episode: 10, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Bataille+epique', description: 'Saitama fait face à l\'un de ses plus grands défis : un ennemi qui peut résister à ses coups de poing. Ou presque.' },
+            { id: 11, title: 'Le dernier espoir', season: 1, episode: 11, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Un+seul+coup', description: 'Le combat contre la menace finale continue, et Saitama doit utiliser toute sa force pour sauver la planète.' },
+            { id: 12, title: 'Un coup de poing', season: 1, episode: 12, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Fin+de+saison', description: 'Après le chaos, la ville se reconstruit. Saitama est finalement reconnu, mais son identité reste un mystère pour le monde.' },
+            // Saison 2
+            { id: 13, title: 'Le retour du chasseur', season: 2, episode: 1, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Garou', description: 'Un nouveau mystérieux ennemi fait son apparition, le "chasseur de héros" Garou, qui défie tous les héros.' },
+            { id: 14, title: 'La force absolue', season: 2, episode: 2, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Saitama+au+tournoi', description: 'Garou se confronte aux héros de la classe A. Pendant ce temps, Saitama se rend à un tournoi d\'arts martiaux.' },
+            { id: 15, title: 'Le monstre en herbe', season: 2, episode: 3, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Monstre+transformateur', description: 'Un monstre mystérieux menace de transformer tous les humains en monstres. Saitama et Genos doivent agir.' },
+            { id: 16, title: 'Une nouvelle ère', season: 2, episode: 4, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Garou+vs+Tanktop', description: 'Saitama combat déguisé au tournoi, tandis que Garou continue sa quête pour vaincre tous les héros.' },
+            { id: 17, title: 'Le chaos urbain', season: 2, episode: 5, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Association+des+Monstres', description: 'Le tournoi est interrompu par une attaque de l\'Association des Monstres. La ville est en plein chaos.' },
+            { id: 18, title: 'La chasse', season: 2, episode: 6, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Garou+en+fuite', description: 'Garou est maintenant pourchassé par une horde de monstres et de héros. Il doit survivre à tout prix.' },
+            { id: 19, title: 'Le retour du Roi', season: 2, episode: 7, thumbnail: 'https://placehold.co/600x400/262626/808080?text=King', description: 'King fait son apparition sur le champ de bataille, et tous les héros s\'attendent à ce qu\'il mette fin à la menace.' },
+            { id: 20, title: 'Le plus grand combat', season: 2, episode: 8, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Garou+vs+Heros', description: 'Garou affronte un groupe de héros d\'élite et révèle toute l\'étendue de sa puissance et de son entraînement.' },
+            { id: 21, title: 'Le destin du chasseur', season: 2, episode: 9, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Face+a+Garou', description: 'Genos et Saitama se retrouvent face à face avec Garou. Un combat inévitable se prépare.' },
+            { id: 22, title: 'Une seule frappe', season: 2, episode: 10, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Saitama+et+Garou', description: 'Le combat final contre Garou approche, et Saitama doit intervenir pour résoudre le conflit à sa manière.' },
+            { id: 23, title: 'La lumière de l\'espoir', season: 2, episode: 11, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Genos+reconstruit', description: 'Après le grand combat, la ville se reconstruit. Saitama doit faire face aux conséquences de son incroyable force.' },
+            { id: 24, title: 'Un nouveau départ', season: 2, episode: 12, thumbnail: 'https://placehold.co/600x400/262626/808080?text=Nouveau+Depart', description: 'Le calme revient dans la ville, mais de nouvelles menaces se profilent à l\'horizon.' },
+        ];
+
+        let selectedEpisodeList = [];
+        let progressSaveInterval;
+
+        // Functions to navigate between pages
+        function showPage(pageId) {
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(page => {
+                page.classList.remove('active-page');
+            });
+            document.getElementById(pageId).classList.add('active-page');
+        }
+
+        // Function to format time in minutes:seconds
+        function formatTime(time) {
+            const minutes = Math.floor(time / 60);
+            const seconds = Math.floor(time % 60).toString().padStart(2, '0');
+            return `${minutes}:${seconds}`;
+        }
+
+        // Function to update the progress bar and time display
+        function updateProgressBar() {
+            if (!video.duration) return;
+            const progress = (video.currentTime / video.duration) * 100;
+            progressBar.style.width = progress + '%';
+            timeDisplay.textContent = `${formatTime(video.currentTime)} / ${formatTime(video.duration)}`;
+        }
+
+        // Function to start the next episode overlay check
+        function startNextEpisodeCheck() {
+            stopNextEpisodeCheck();
+            countdownInterval = setInterval(() => {
+                if (video.duration && !isOverlayVisible) {
+                    const timeRemaining = video.duration - video.currentTime;
+                    // The overlay appears 5 seconds before the end
+                    if (timeRemaining <= 5 && timeRemaining > 0) {
+                        showNextEpisodeOverlay(timeRemaining);
+                    }
+                }
+            }, 1000);
+        }
+
+        // Function to stop the next episode overlay check
+        function stopNextEpisodeCheck() {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+        }
+        
+        // Function to save progress in localStorage
+        function saveProgress() {
+            const progress = {
+                episodeId: currentEpisodeId,
+                timestamp: video.currentTime,
+            };
+            localStorage.setItem('opm-last-watched', JSON.stringify(progress));
+        }
+
+        // Function to load progress from localStorage
+        function loadProgress() {
+            const progress = JSON.parse(localStorage.getItem('opm-last-watched'));
+            if (progress && progress.episodeId) {
+                const lastWatchedEpisode = episodes.find(ep => ep.id === progress.episodeId);
+                if (lastWatchedEpisode) {
+                    createResumeButton(lastWatchedEpisode, progress.timestamp);
+                }
+            }
+        }
+
+        // Function to create the resume button
+        function createResumeButton(episode, timestamp) {
+            const resumeBtn = document.createElement('div');
+            resumeBtn.className = 'resume-button cursor-pointer flex items-center justify-between p-6 bg-slate-800 rounded-lg shadow-xl mb-8 transform transition-transform duration-300 hover:scale-[1.03] hover:shadow-2xl';
+            resumeBtn.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-play-circle text-red-500 text-3xl mr-4"></i>
+                    <div class="text-left">
+                        <h4 class="text-xl font-bold text-slate-100">Reprendre l'épisode</h4>
+                        <p class="text-sm text-slate-300">Saison ${episode.season}, Épisode ${episode.episode} : ${episode.title}</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <p class="text-sm text-slate-400">À ${formatTime(timestamp)}</p>
+                </div>
+            `;
+            resumeBtn.addEventListener('click', () => {
+                loadAndPlayEpisode(episode, timestamp);
+            });
+            resumeContainer.appendChild(resumeBtn);
+        }
+
+        // Function to update the current episode display
+        function updateEpisodeInfoDisplay() {
+            const currentEpisode = episodes.find(ep => ep.id === currentEpisodeId);
+            if (currentEpisode) {
+                episodeInfoDisplay.textContent = `Saison ${currentEpisode.season}, Épisode ${currentEpisode.episode}`;
+            } else {
+                episodeInfoDisplay.textContent = '';
+            }
+        }
+
+        // Fonction pour mettre à jour le fil d'Ariane
+        function updateBreadcrumb(page, season = null, episode = null) {
+            let breadcrumbHtml = '';
+            
+            // Base: Toujours commencer par la page des saisons
+            const seasonsLink = `<span class="breadcrumb-item ${page === 'season' ? 'breadcrumb-active' : ''}" data-page="season-selection-page">Saisons</span>`;
+            
+            if (page === 'season') {
+                breadcrumbHtml = seasonsLink;
+            } else if (page === 'episode_list' && season) {
+                breadcrumbHtml = `
+                    ${seasonsLink}
+                    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+                    <span class="breadcrumb-item breadcrumb-active" data-page="episode-selection-page">Saison ${season.id}</span>
+                `;
+            } else if (page === 'video' && season && episode) {
+                 breadcrumbHtml = `
+                    ${seasonsLink}
+                    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+                    <span class="breadcrumb-item" data-page="episode-selection-page">Saison ${season.id}</span>
+                    <i class="fas fa-chevron-right breadcrumb-separator"></i>
+                    <span class="breadcrumb-active">Épisode ${episode.episode}</span>
+                `;
+            }
+
+            breadcrumbNav.innerHTML = breadcrumbHtml;
+
+            // Ajout des écouteurs d'événements pour les liens du fil d'Ariane
+            const seasonLink = breadcrumbNav.querySelector('[data-page="season-selection-page"]');
+            if (seasonLink) {
+                seasonLink.addEventListener('click', () => {
+                    showPage('season-selection-page');
+                    updateBreadcrumb('season');
+                });
+            }
+
+            const episodeLink = breadcrumbNav.querySelector('[data-page="episode-selection-page"]');
+            if (episodeLink) {
+                episodeLink.addEventListener('click', () => {
+                    const selectedSeason = seasons.find(s => s.id === currentSeason);
+                    generateEpisodeList(selectedSeason);
+                    showPage('episode-selection-page');
+                    updateBreadcrumb('episode_list', selectedSeason);
+                });
+            }
+        }
+
+        // Function to simply set the episode (without auto-playing)
+        function setEpisode(episode) {
+            video.src = videoUrl;
+            currentEpisodeTitle.textContent = `${episode.title}`;
+            // Mettre à jour le titre du bouton de retour si on est sur mobile
+            const backToEpisodesBtnText = document.getElementById('back-to-episodes-text');
+            if (backToEpisodesBtnText) {
+                backToEpisodesBtnText.textContent = `Retour aux épisodes`;
+            }
+            currentEpisodeId = episode.id;
+            updateEpisodeInfoDisplay();
+            updateBreadcrumb('video', seasons.find(s => s.id === episode.season), episode);
+        }
+
+        // Function to load and play an episode, with a resume time
+        function loadAndPlayEpisode(episode, seekTime = 0) {
+            setEpisode(episode);
+            showPage('video-player-page');
+            videoPlayOverlay.style.display = 'flex'; // Always show the play overlay for user interaction
+            playPauseIcon.classList.remove('fa-pause');
+            playPauseIcon.classList.add('fa-play');
+            hideNextEpisodeOverlay();
+            
+            // Reload the episode and season lists in the collapsible menu
+            generateMenuEpisodeList();
+            generateMenuSeasonList();
+
+            // Wait for the video to be ready before seeking
+            video.onloadeddata = () => {
+                if (seekTime > 0) {
+                    video.currentTime = seekTime;
+                }
+            };
+        }
+
+        // Function to generate the list of seasons in the DOM
+        function generateSeasonList() {
+            seasonListContainer.innerHTML = '';
+            seasons.forEach(season => {
+                const seasonCard = document.createElement('div');
+                seasonCard.className = 'relative bg-slate-900 rounded-lg shadow-xl overflow-hidden transform transition-all duration-300 hover:scale-[1.03] hover:shadow-2xl';
+                seasonCard.innerHTML = `
+                    <div class="relative w-full aspect-video">
+                        <img src="https://placehold.co/600x400/1e293b/808080?text=Saison+${season.id}" alt="Thumbnail Saison ${season.id}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-2xl font-bold text-slate-100 mb-2">${season.title}</h3>
+                        <p class="text-sm text-slate-300 line-clamp-3">${season.description}</p>
+                    </div>
+                `;
+                if (season.id !== 3) {
+                    seasonCard.classList.add('cursor-pointer');
+                    seasonCard.addEventListener('click', () => {
+                        currentSeason = season.id;
+                        generateEpisodeList(season);
+                        showPage('episode-selection-page');
+                        updateBreadcrumb('episode_list', season);
+                    });
+                } else {
+                    seasonCard.classList.add('opacity-50', 'cursor-not-allowed');
+                    const badge = document.createElement('span');
+                    badge.className = 'coming-soon-badge-card';
+                    badge.textContent = 'Bientôt';
+                    seasonCard.appendChild(badge);
+                }
+                seasonListContainer.appendChild(seasonCard);
+            });
+        }
+
+        // Function to generate the list of episodes in the DOM for the selection page
+        function generateEpisodeList(season) {
+            episodeListTitle.textContent = `Saison ${season.id}`;
+            episodeListContainer.innerHTML = '';
+            selectedEpisodeList = episodes.filter(ep => ep.season === season.id);
+            selectedEpisodeList.forEach(episode => {
+                const episodeCard = document.createElement('div');
+                episodeCard.className = 'bg-slate-900 rounded-lg shadow-xl cursor-pointer overflow-hidden transform transition-all duration-300 hover:scale-[1.03] hover:shadow-2xl';
+                episodeCard.innerHTML = `
+                    <div class="relative w-full aspect-video">
+                        <img src="${episode.thumbnail}" alt="Thumbnail Épisode ${episode.episode}" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-300 bg-black bg-opacity-70">
+                            <i class="fas fa-play text-white text-4xl"></i>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <p class="text-xs text-slate-400 font-semibold mb-1">Saison ${episode.season} | Épisode ${episode.episode}</p>
+                        <h3 class="text-lg font-bold text-slate-100 mb-2">${episode.title}</h3>
+                        <p class="text-sm text-slate-300 line-clamp-3">${episode.description}</p>
+                    </div>
+                `;
+                episodeCard.addEventListener('click', () => loadAndPlayEpisode(episode));
+                episodeListContainer.appendChild(episodeCard);
+            });
+        }
+        
+        // Function to generate the list of seasons in the player menu
+        function generateMenuSeasonList() {
+            menuSeasonList.innerHTML = '';
+            seasons.forEach(season => {
+                const seasonBtn = document.createElement('button');
+                seasonBtn.className = `relative py-2 px-4 rounded-full font-bold transition-colors duration-300 
+                                       ${currentSeason === season.id ? 'bg-red-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-red-500'}`;
+                seasonBtn.textContent = `Saison ${season.id}`;
+                if (season.id === 3) {
+                    const badge = document.createElement('span');
+                    badge.className = 'coming-soon-badge-menu';
+                    badge.textContent = 'Bientôt';
+                    seasonBtn.appendChild(badge);
+                    seasonBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                } else {
+                    seasonBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    seasonBtn.addEventListener('click', () => {
+                        currentSeason = season.id;
+                        generateMenuEpisodeList();
+                        generateMenuSeasonList();
+                    });
+                }
+                menuSeasonList.appendChild(seasonBtn);
+            });
+        }
+        
+        // Function to generate the list of episodes in the player menu
+        function generateMenuEpisodeList() {
+            menuEpisodeList.innerHTML = '';
+            const filteredEpisodes = episodes.filter(ep => ep.season === currentSeason);
+            filteredEpisodes.forEach(episode => {
+                const episodeItem = document.createElement('div');
+                episodeItem.className = 'p-4 rounded-lg cursor-pointer transition-colors duration-300 hover:bg-slate-800';
+                if (currentEpisodeId === episode.id) {
+                    episodeItem.classList.add('bg-slate-700', 'hover:bg-slate-700');
+                }
+                episodeItem.innerHTML = `<span class="font-bold text-slate-100">E${episode.episode}</span> : <span class="text-slate-300">${episode.title}</span>`;
+                episodeItem.addEventListener('click', () => loadAndPlayEpisode(episode));
+                menuEpisodeList.appendChild(episodeItem);
+            });
+        }
+
+        // Video Player Events
+        video.addEventListener('timeupdate', updateProgressBar);
+
+        // Save progress every 5 seconds
+        video.addEventListener('play', () => {
+            progressSaveInterval = setInterval(saveProgress, 5000);
+        });
+        video.addEventListener('pause', () => {
+            clearInterval(progressSaveInterval);
+            saveProgress();
+        });
+        video.addEventListener('ended', () => {
+            clearInterval(progressSaveInterval);
+            // Remove saved progress after episode ends
+            localStorage.removeItem('opm-last-watched');
+        });
+
+        // Handle end of episode overlay display
+        video.addEventListener('timeupdate', () => {
+            if (video.duration) {
+                const timeRemaining = video.duration - video.currentTime;
+                if (timeRemaining <= 5 && timeRemaining > 0 && !isOverlayVisible) {
+                    showNextEpisodeOverlay(timeRemaining);
+                } else if (timeRemaining > 5 && isOverlayVisible) {
+                    hideNextEpisodeOverlay();
+                }
+            }
+        });
+
+        // Custom Controls
+        playPauseBtn.addEventListener('click', () => {
+            if (video.paused || video.ended) {
+                video.play();
+                videoPlayOverlay.style.display = 'none';
+                playPauseIcon.classList.remove('fa-play');
+                playPauseIcon.classList.add('fa-pause');
+            } else {
+                video.pause();
+                videoPlayOverlay.style.display = 'flex';
+                playPauseIcon.classList.remove('fa-pause');
+                playPauseIcon.classList.add('fa-play');
+            }
+        });
+
+        videoPlayOverlay.addEventListener('click', () => {
+            video.play();
+            videoPlayOverlay.style.display = 'none';
+            playPauseIcon.classList.remove('fa-play');
+            playPauseIcon.classList.add('fa-pause');
+        });
+
+        volumeBtn.addEventListener('click', () => {
+            video.muted = !video.muted;
+            if (video.muted) {
+                volumeIcon.classList.remove('fa-volume-up');
+                volumeIcon.classList.add('fa-volume-mute');
+            } else {
+                volumeIcon.classList.remove('fa-volume-mute');
+                volumeIcon.classList.add('fa-volume-up');
+            }
+        });
+        
+        volumeSlider.addEventListener('input', (e) => {
+            video.volume = e.target.value;
+            video.muted = false;
+            volumeIcon.classList.remove('fa-volume-mute');
+            volumeIcon.classList.add('fa-volume-up');
+        });
+
+        fullscreenBtn.addEventListener('click', () => {
+            if (video.requestFullscreen) {
+                video.requestFullscreen();
+            } else if (video.webkitRequestFullscreen) { /* Safari */
+                video.webkitRequestFullscreen();
+            } else if (video.msRequestFullscreen) { /* IE11 */
+                video.msRequestFullscreen();
+            }
+        });
+        
+        // New: Picture-in-Picture functionality
+        if (document.pictureInPictureEnabled) {
+            pipBtn.style.display = 'block'; // Show the button if supported
+            pipBtn.addEventListener('click', () => {
+                if (document.pictureInPictureElement) {
+                    document.exitPictureInPicture();
+                } else {
+                    video.requestPictureInPicture().catch(error => {
+                        console.error('Failed to enter PiP mode:', error);
+                    });
+                }
+            });
+        } else {
+            pipBtn.style.display = 'none'; // Hide if not supported
+        }
+
+        // New: Playback speed control
+        speedBtn.addEventListener('click', (e) => {
+            e.stopPropagation(); // Prevents the click from propagating to the document listener
+            speedControlContainer.classList.toggle('open');
+        });
+        
+        speedOptions.forEach(option => {
+            option.addEventListener('click', (e) => {
+                const speed = parseFloat(e.target.dataset.speed);
+                video.playbackRate = speed;
+                speedBtn.textContent = `${speed}x`;
+                speedOptions.forEach(opt => opt.classList.remove('active'));
+                option.classList.add('active');
+                speedControlContainer.classList.remove('open'); // Close menu after selection
+            });
+        });
+        
+        // Clicks on the document will hide the speed menu if it's open
+        document.addEventListener('click', (e) => {
+            if (!speedControlContainer.contains(e.target)) {
+                speedControlContainer.classList.remove('open');
+            }
+        });
+
+        // NEW: Double-click to seek functionality
+        playerContainer.addEventListener('dblclick', (e) => {
+            // Check if the click is on the video itself, not the controls
+            if (e.target !== video && e.target !== videoPlayOverlay) return;
+
+            const clickX = e.offsetX;
+            const containerWidth = playerContainer.offsetWidth;
+            const seekAmount = 10; // 10 seconds
+
+            let newTime;
+            let direction;
+
+            // Check if the click is on the left half or right half
+            if (clickX < containerWidth / 2) {
+                // Left half, rewind
+                newTime = Math.max(0, video.currentTime - seekAmount);
+                direction = 'rewind';
+            } else {
+                // Right half, fast-forward
+                newTime = Math.min(video.duration, video.currentTime + seekAmount);
+                direction = 'forward';
+            }
+            
+            // Apply the new time
+            video.currentTime = newTime;
+
+            // Show the animation
+            showSeekAnimation(direction);
+        });
+
+        // Function to create and show the seek animation
+        function showSeekAnimation(direction) {
+            // Prevent multiple overlays
+            if (document.querySelector('.seek-overlay')) {
+                return;
+            }
+
+            const icon = direction === 'rewind' ? 'fas fa-undo-alt' : 'fas fa-redo-alt';
+            const text = direction === 'rewind' ? '-10s' : '+10s';
+
+            const seekOverlay = document.createElement('div');
+            seekOverlay.className = 'seek-overlay';
+            seekOverlay.innerHTML = `<i class="${icon}"></i><span class="ml-2">${text}</span>`;
+            playerContainer.appendChild(seekOverlay);
+
+            // Trigger the animation
+            setTimeout(() => {
+                seekOverlay.style.animation = 'seek-anim 0.4s forwards, fade-out 0.5s 0.8s forwards';
+            }, 10);
+
+            // Remove the element after the animation is finished
+            setTimeout(() => {
+                seekOverlay.remove();
+            }, 1300);
+        }
+
+
+        progressBarContainer.addEventListener('click', (e) => {
+            const rect = progressBarContainer.getBoundingClientRect();
+            const clickPosition = (e.clientX - rect.left) / rect.width;
+            video.currentTime = clickPosition * video.duration;
+        });
+        
+        // Navigation within the player
+        prevEpisodeBtn.addEventListener('click', () => {
+            const currentIndex = episodes.findIndex(ep => ep.id === currentEpisodeId);
+            const prevIndex = currentIndex - 1;
+            if (prevIndex >= 0) {
+                loadAndPlayEpisode(episodes[prevIndex]);
+            }
+        });
+        
+        nextEpisodePlayerBtn.addEventListener('click', () => {
+            const currentIndex = episodes.findIndex(ep => ep.id === currentEpisodeId);
+            const nextIndex = currentIndex + 1;
+            if (nextIndex < episodes.length) {
+                loadAndPlayEpisode(episodes[nextIndex]);
+            }
+        });
+
+        // Handle the "Skip Next Episode" button click
+        nextEpisodeBtn.addEventListener('click', () => {
+            const currentIndex = episodes.findIndex(ep => ep.id === currentEpisodeId);
+            const nextIndex = currentIndex + 1;
+            if (nextIndex < episodes.length) {
+                loadAndPlayEpisode(episodes[nextIndex]);
+            }
+        });
+        
+        // Toggle collapsible menu
+        toggleEpisodeMenuBtn.addEventListener('click', () => {
+            episodeSelectContainer.classList.toggle('open');
+            toggleEpisodeMenuBtn.querySelector('i').classList.toggle('fa-bars');
+            toggleEpisodeMenuBtn.querySelector('i').classList.toggle('fa-xmark');
+        });
+
+        // Show overlay and start countdown
+        function showNextEpisodeOverlay(initialTime) {
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+            isOverlayVisible = true;
+            let remaining = Math.floor(initialTime);
+            countdownSpan.textContent = `${remaining}s`;
+
+            const countdownUpdate = setInterval(() => {
+                remaining = Math.max(0, remaining - 1);
+                countdownSpan.textContent = `${remaining}s`;
+                if (remaining <= 0) {
+                    clearInterval(countdownUpdate);
+                    // Automatically skip to the next episode
+                    const currentIndex = episodes.findIndex(ep => ep.id === currentEpisodeId);
+                    const nextIndex = currentIndex + 1;
+                    if (nextIndex < episodes.length) {
+                        loadAndPlayEpisode(episodes[nextIndex]);
+                    }
+                }
+            }, 1000);
+        }
+
+        // Hide overlay
+        function hideNextEpisodeOverlay() {
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+            isOverlayVisible = false;
+            stopNextEpisodeCheck();
+        }
+
+        // Back navigation
+        backToSeasonsBtn.addEventListener('click', () => {
+            showPage('season-selection-page');
+            updateBreadcrumb('season');
+        });
+
+        backToEpisodesBtn.addEventListener('click', () => {
+            const selectedSeason = seasons.find(s => s.id === currentSeason);
+            generateEpisodeList(selectedSeason);
+            showPage('episode-selection-page');
+            updateBreadcrumb('episode_list', selectedSeason);
+        });
+
+        // App Initialization
+        function initializeApp() {
+            // Start intro animation
+            setTimeout(() => {
+                introScreen.style.opacity = '0';
+                setTimeout(() => {
+                    introScreen.style.display = 'none';
+                    mainHeader.style.display = 'flex';
+                    showPage('season-selection-page');
+                    loadProgress(); // Load progress on startup
+                    updateBreadcrumb('season'); // Initial breadcrumb setup
+                }, 500); // Intro transition duration
+            }, 5000); // 5 seconds for the animation
+            
+            generateSeasonList();
+            updateEpisodeInfoDisplay(); // Initialize display on startup
+        }
+
+        window.onload = initializeApp;
+    </script>
+</body>
+</html>
